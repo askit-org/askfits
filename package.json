@@ -6,11 +6,17 @@
     "apps/*"
   ],
   "scripts": {
-    "dev:api": "npm --workspace=apps/api run start:dev",
-    "dev:web": "npm --workspace=apps/web run dev",
-    "build:api": "npm --workspace=apps/api run build",
-    "build:web": "npm --workspace=apps/web run build",
-    "build": "npm run build:api && npm run build:web",
-    "lint": "npm --workspace=apps/web run lint"
+    "dev:api": "nx dev api",
+    "dev:web": "nx dev web",
+    "dev": "nx run-many -t dev",
+    "build:api": "nx build api",
+    "build:web": "nx build web",
+    "build": "nx run-many -t build",
+    "lint": "nx run-many -t lint",
+    "test": "nx run-many -t test",
+    "graph": "nx graph"
+  },
+  "devDependencies": {
+    "nx": "^24.1.1"
   }
 }

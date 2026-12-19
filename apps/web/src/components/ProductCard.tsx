@@ -17,9 +17,7 @@ export function ProductCard({ product }: { product: Product }) {
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const defaultSize = product.sizes.includes('M')
-      ? 'M'
-      : product.sizes[0] || 'M';
+    const defaultSize = product.sizes[0] || '2XL';
     addToCart(product, defaultSize);
     setAdded(true);
     setTimeout(() => setAdded(false), 1200);
@@ -28,17 +26,27 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <Link
       href={`/product/${product.id}`}
-      className="group flex flex-col bg-white transition-shadow duration-200 hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)]"
+      className="group flex flex-col overflow-hidden rounded-xl border border-black/5 bg-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)]"
     >
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#F5F5F6]">
+      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#F5F4F1]">
         <img
           src={product.images[0]}
           alt={product.name}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
+        <span
+          className={`absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-widest uppercase shadow-xs ${
+            product.section === 'thrift'
+              ? 'bg-[#1B2A22] text-[#F4EFE6]'
+              : 'bg-[#111114] text-white'
+          }`}
+        >
+          {product.section === 'thrift' ? 'THRIFT' : 'DESIGN'}
+        </span>
+
         {product.tag && (
-          <span className="absolute left-2.5 top-2.5 rounded-sm bg-white/95 px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-[#282C3F] shadow-sm">
+          <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#111114] shadow-xs">
             {product.tag}
           </span>
         )}

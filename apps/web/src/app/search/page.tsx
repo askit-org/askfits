@@ -5,31 +5,27 @@ import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { fetchProducts } from '@/lib/api';
-import { SEED_PRODUCTS } from '@/lib/catalog';
 import { ProductCard } from '@/components/ProductCard';
+import { OfflineState } from '@/components/OfflineState';
 import { useStore } from '@/store/useStore';
 
-const GENDERS = ['All', 'Men', 'Women', 'Kids', 'Unisex'];
-const CATEGORIES = [
-  'All',
-  'T-Shirts',
-  'Shirts',
-  'Trousers',
-  'Jackets',
-  'Dresses',
-  'Kurtas',
-  'Jeans',
-  'Hoodies',
-  'Co-ords',
+const SECTIONS = [
+  { value: 'All', label: 'All Sections' },
+  { value: 'thrift', label: 'Thrift' },
+  { value: 'shop', label: 'Design Fashion' },
 ];
+const GENDERS = ['All', 'Men', 'Women', 'Unisex'];
+const CATEGORIES = ['All', 'Top', 'Bottom', 'Jackets'];
 
 function SearchContent() {
   const searchParams = useSearchParams();
   const initialQ = searchParams.get('q') || '';
+  const initialSection = searchParams.get('section') || 'All';
   const initialGender = searchParams.get('gender') || 'All';
   const initialCategory = searchParams.get('category') || 'All';
   const wishlistOnly = searchParams.get('wishlist') === '1';
 
+  const [section, setSection] = useState(initialSection);
   const [gender, setGender] = useState(initialGender);
   const [category, setCategory] = useState(initialCategory);
   const [maxPrice, setMaxPrice] = useState<number>(5000);
@@ -40,17 +36,23 @@ function SearchContent() {
 
   const wishlist = useStore((s) => s.wishlist);
 
-  const { data: allProducts = SEED_PRODUCTS } = useQuery({
-    queryKey: ['products', localQuery, gender, category, maxPrice, sort],
+  const {
+    data: allProducts = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ['products', localQuery, section, gender, category, maxPrice, sort],
     queryFn: () =>
       fetchProducts({
         q: localQuery || undefined,
+        section,
         gender,
         category,
         maxPrice,
         sort,
       }),
-    initialData: SEED_PRODUCTS,
+    retry: 1,
   });
 
   const displayedProducts = useMemo(() => {
@@ -59,12 +61,29 @@ function SearchContent() {
   }, [allProducts, wishlistOnly, wishlist]);
 
   const clearFilters = () => {
+    setSection('All');
     setGender('All');
     setCategory('All');
     setMaxPrice(5000);
     setLocalQuery('');
     setSort('recommended');
   };
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-[1440px] px-4 py-20 text-center text-sm font-semibold text-[#7E818C]">
+        Loading products from server...
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-[1440px] px-4 py-12">
+        <OfflineState onRetry={() => refetch()} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 lg:px-8">
@@ -143,6 +162,30 @@ function SearchContent() {
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
+            </div>
+          </div>
+
+          {/* Section Filter */}
+          <div className="mb-5 border-b border-[#EAEAEC] pb-5">
+            <p className="mb-2.5 text-xs font-bold uppercase text-[#282C3F]">
+              Section
+            </p>
+            <div className="space-y-2">
+              {SECTIONS.map((s) => (
+                <label
+                  key={s.value}
+                  className="flex cursor-pointer items-center gap-2.5 text-xs text-[#282C3F]"
+                >
+                  <input
+                    type="radio"
+                    name="section"
+                    checked={section === s.value}
+                    onChange={() => setSection(s.value)}
+                    className="accent-[#FF3F6C]"
+                  />
+                  <span>{s.label}</span>
+                </label>
+              ))}
             </div>
           </div>
 

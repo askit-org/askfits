@@ -1,199 +1,206 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, ChevronLeft, ChevronRight, Sparkles, Tag } from 'lucide-react';
+import { ArrowRight, Recycle, Sparkles } from 'lucide-react';
 import { fetchProducts } from '@/lib/api';
-import { CATEGORY_HIGHLIGHTS, HERO_BANNERS, SEED_PRODUCTS } from '@/lib/catalog';
 import { ProductCard } from '@/components/ProductCard';
+import { OfflineState } from '@/components/OfflineState';
+import { useStore } from '@/store/useStore';
+
+const CATEGORIES = ['All', 'Top', 'Bottom', 'Jackets'] as const;
+const GENDERS = ['All', 'Men', 'Women', 'Unisex'] as const;
 
 export default function HomePage() {
-  const [slide, setSlide] = useState(0);
+  const activeSection = useStore((s) => s.activeSection);
+  const setActiveSection = useStore((s) => s.setActiveSection);
 
-  const { data: products = SEED_PRODUCTS } = useQuery({
-    queryKey: ['home-products'],
-    queryFn: () => fetchProducts(),
-    initialData: SEED_PRODUCTS,
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [selectedGender, setSelectedGender] = useState<string>('All');
+
+  const isThrift = activeSection === 'thrift';
+
+  const {
+    data: products = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ['home-products', activeSection, selectedCategory, selectedGender],
+    queryFn: () =>
+      fetchProducts({
+        section: activeSection,
+        category: selectedCategory,
+        gender: selectedGender,
+      }),
+    retry: 1,
   });
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setSlide((prev) => (prev + 1) % HERO_BANNERS.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
+  if (isLoading) {
+    return (
+      <div
+        className={`min-h-[70vh] px-4 py-24 text-center text-sm font-semibold ${
+          isThrift ? 'bg-[#F4EFE6] text-[#5B635B]' : 'bg-[#FAF9F7] text-[#7E818C]'
+        }`}
+      >
+        Loading {isThrift ? 'AskFits Thrift Archive' : 'AskFits Design Fashion'}...
+      </div>
+    );
+  }
 
-  const banner = HERO_BANNERS[slide];
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-[1440px] px-4 py-12">
+        <OfflineState onRetry={() => refetch()} />
+      </div>
+    );
+  }
 
   return (
-    <div className="pb-12">
-      {/* Offer Strip */}
-      <div className="bg-[#282C3F] py-2 text-center text-xs font-semibold tracking-wide text-white">
-        USE CODE <span className="text-[#FF3F6C] font-extrabold">ASKFITS10</span>{' '}
-        FOR EXTRA 10% OFF • FREE SHIPPING ABOVE ₹999
-      </div>
+    <div
+      className={`min-h-screen pb-16 transition-colors duration-300 ${
+        isThrift
+          ? 'bg-[#F4EFE6] text-[#1B2A22]'
+          : 'bg-[#FAF9F7] text-[#111114]'
+      }`}
+    >
+      {/* Dedicated Section Hero */}
+      <section className="mx-auto max-w-[1440px] px-4 pt-6 lg:px-8">
+        <div
+          className={`relative overflow-hidden rounded-2xl p-8 sm:p-14 ${
+            isThrift
+              ? 'bg-[#1B2A22] text-[#F4EFE6]'
+              : 'bg-[#111114] text-[#FAF9F7]'
+          }`}
+        >
+          <div className="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-[11px] font-bold tracking-[0.2em] uppercase">
+                {isThrift ? (
+                  <>
+                    <Recycle className="h-3.5 w-3.5 text-[#E59866]" />
+                    AskFits Thrift • 1-of-1 Authenticated Archive
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />
+                    AskFits Atelier • Big &amp; Tall Designer Fashion
+                  </>
+                )}
+              </div>
 
-      {/* Hero Carousel (Myntra Style) */}
-      <section className="relative mx-auto mt-4 max-w-[1440px] px-4 lg:px-8">
-        <div className="relative h-[360px] sm:h-[440px] lg:h-[500px] w-full overflow-hidden rounded-lg bg-[#F5F5F6]">
-          <img
-            src={banner.image}
-            alt={banner.title}
-            className="h-full w-full object-cover object-center transition-all duration-700"
-          />
-          <div
-            className={`absolute inset-0 bg-gradient-to-r ${banner.accent} flex items-center`}
-          >
-            <div className="max-w-xl px-8 sm:px-14 text-white">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold tracking-widest uppercase backdrop-blur-sm">
-                <Sparkles className="h-3.5 w-3.5 text-[#FF3F6C]" />
-                {banner.eyebrow}
-              </span>
-              <h1 className="mt-4 text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-                {banner.title}
+              <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-5xl">
+                {isThrift
+                  ? 'Pre-Loved Archive Pieces Built For Big Frames'
+                  : 'Tailored Designer Fashion For Big Guys & Curves'}
               </h1>
-              <p className="mt-3 text-sm sm:text-base text-white/90 leading-relaxed">
-                {banner.subtitle}
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
+                {isThrift
+                  ? 'Curated vintage Tops, Bottoms & Jackets for Men, Women, and Unisex—steam-sanitized and authenticated in extended sizes.'
+                  : 'Luxury Tops, Bottoms & Jackets in 2XL–6XL and waists 40–50. Engineered proportions for Men, Women, and Unisex.'}
               </p>
-              <Link
-                href={banner.href}
-                className="mt-6 inline-flex items-center gap-2 rounded bg-[#FF3F6C] px-7 py-3 text-xs font-extrabold tracking-widest text-white uppercase shadow-lg transition hover:bg-[#e7335e]"
-              >
-                {banner.cta}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link
+                  href={`/search?section=${activeSection}`}
+                  className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-extrabold tracking-widest uppercase transition ${
+                    isThrift
+                      ? 'bg-[#C46D3B] text-white hover:bg-[#b05d2f]'
+                      : 'bg-[#FAF9F7] text-[#111114] hover:bg-[#E5E2DC]'
+                  }`}
+                >
+                  Explore {isThrift ? 'Thrift' : 'Collection'}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection(isThrift ? 'shop' : 'thrift')}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 text-xs font-bold tracking-widest text-white uppercase transition hover:bg-white/10"
+                >
+                  Switch to {isThrift ? 'Design Fashion' : 'Thrift Store'}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 border-t border-white/15 pt-5 text-left lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
+              <div>
+                <p className="text-2xl font-black">2XL–6XL</p>
+                <p className="text-[11px] uppercase tracking-wider text-white/60">
+                  Extended Tops
+                </p>
+              </div>
+              <div>
+                <p className="text-2xl font-black">38–50&quot;</p>
+                <p className="text-[11px] uppercase tracking-wider text-white/60">
+                  Flex Bottoms
+                </p>
+              </div>
+              <div>
+                <p className="text-2xl font-black">3</p>
+                <p className="text-[11px] uppercase tracking-wider text-white/60">
+                  Pure Categories
+                </p>
+              </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Prev/Next */}
-          <button
-            type="button"
-            onClick={() =>
-              setSlide(
-                (prev) => (prev - 1 + HERO_BANNERS.length) % HERO_BANNERS.length
-              )
-            }
-            className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 text-[#282C3F] shadow hover:bg-white"
-            aria-label="Previous banner"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setSlide((prev) => (prev + 1) % HERO_BANNERS.length)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 text-[#282C3F] shadow hover:bg-white"
-            aria-label="Next banner"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-
-          {/* Dots */}
-          <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
-            {HERO_BANNERS.map((b, idx) => (
+      {/* Clean Filter Bar: Only Top, Bottom, Jackets + Men, Women, Unisex */}
+      <section className="mx-auto mt-10 max-w-[1440px] px-4 lg:px-8">
+        <div className="flex flex-col gap-4 border-b border-black/10 pb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            {CATEGORIES.map((cat) => (
               <button
-                key={b.id}
+                key={cat}
                 type="button"
-                onClick={() => setSlide(idx)}
-                className={`h-2 rounded-full transition-all ${
-                  idx === slide ? 'w-6 bg-[#FF3F6C]' : 'w-2 bg-white/70'
+                onClick={() => setSelectedCategory(cat)}
+                className={`rounded-full px-4 py-1.5 text-xs font-extrabold tracking-wider uppercase transition ${
+                  selectedCategory === cat
+                    ? isThrift
+                      ? 'bg-[#1B2A22] text-[#F4EFE6]'
+                      : 'bg-[#111114] text-white'
+                    : 'bg-black/5 hover:bg-black/10'
                 }`}
-                aria-label={`Go to slide ${idx + 1}`}
-              />
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {GENDERS.map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setSelectedGender(g)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition ${
+                  selectedGender === g
+                    ? isThrift
+                      ? 'bg-[#C46D3B] text-white'
+                      : 'bg-[#9A7B4F] text-white'
+                    : 'border border-black/15 hover:border-black/40'
+                }`}
+              >
+                {g}
+              </button>
             ))}
           </div>
         </div>
-      </section>
 
-      {/* Shop By Category (Myntra Crazy Deals Cards) */}
-      <section className="mx-auto mt-12 max-w-[1440px] px-4 lg:px-8">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-lg sm:text-xl font-extrabold tracking-[0.15em] text-[#3E4152] uppercase">
-            Shop By Category
-          </h2>
-          <Link
-            href="/search"
-            className="text-xs font-bold text-[#FF3F6C] hover:underline"
-          >
-            VIEW ALL →
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {CATEGORY_HIGHLIGHTS.map((cat) => (
-            <Link
-              key={cat.name}
-              href={`/search?category=${encodeURIComponent(cat.name)}`}
-              className="group relative overflow-hidden rounded-md border border-[#EAEAEC] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-            >
-              <div className="aspect-[4/5] overflow-hidden bg-[#F5F5F6]">
-                <img
-                  src={cat.image}
-                  alt={cat.name}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-              </div>
-              <div className="bg-gradient-to-r from-[#FF3F6C] to-[#FF6E40] px-2 py-2.5 text-center text-white">
-                <p className="text-xs font-bold uppercase tracking-wider">
-                  {cat.name}
-                </p>
-                <p className="text-sm font-black">{cat.discount}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Trending Now Product Grid */}
-      <section className="mx-auto mt-14 max-w-[1440px] px-4 lg:px-8">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h2 className="text-lg sm:text-xl font-extrabold tracking-[0.15em] text-[#3E4152] uppercase">
-              Trending Now At AskFits
-            </h2>
-            <p className="mt-1 text-xs text-[#7E818C]">
-              Handpicked silhouettes loved by our community
-            </p>
+        {/* Product Grid */}
+        {products.length === 0 ? (
+          <div className="py-16 text-center text-sm opacity-70">
+            No {isThrift ? 'Thrift' : 'Design Fashion'} pieces match this filter right now.
           </div>
-          <Link
-            href="/search"
-            className="rounded border border-[#D4D5D9] px-4 py-2 text-xs font-bold text-[#282C3F] transition hover:border-[#282C3F]"
-          >
-            EXPLORE ALL ({products.length})
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5">
-          {products.slice(0, 10).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      </section>
-
-      {/* Studio Banner */}
-      <section className="mx-auto mt-14 max-w-[1440px] px-4 lg:px-8">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6 rounded-lg bg-[#FFF0F3] border border-[#FFD6DF] px-8 py-8">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FF3F6C] text-white">
-              <Tag className="h-6 w-6" />
-            </div>
-            <div>
-              <h3 className="text-lg font-extrabold text-[#282C3F]">
-                First Order? Get 20% Off Instantly
-              </h3>
-              <p className="mt-1 text-sm text-[#535766]">
-                Apply code <strong className="text-[#FF3F6C]">FIRST20</strong> in
-                your Shopping Bag for an extra 20% discount on any AskFits drop.
-              </p>
-            </div>
+        ) : (
+          <div className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
           </div>
-          <Link
-            href="/search"
-            className="shrink-0 rounded bg-[#282C3F] px-6 py-3 text-xs font-bold tracking-wider text-white uppercase transition hover:bg-[#3E4152]"
-          >
-            START SHOPPING
-          </Link>
-        </div>
+        )}
       </section>
     </div>
   );

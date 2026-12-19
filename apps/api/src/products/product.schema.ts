@@ -14,11 +14,20 @@ export class Product {
   @Prop({ required: true })
   name: string;
 
-  @Prop({ required: true })
+  @Prop({ required: true, enum: ['Top', 'Bottom', 'Jackets'] })
   category: string;
 
-  @Prop({ required: true, enum: ['Men', 'Women', 'Kids', 'Unisex'] })
+  @Prop({ required: true, enum: ['Men', 'Women', 'Unisex'] })
   gender: string;
+
+  @Prop({ required: true, enum: ['thrift', 'shop'], default: 'shop' })
+  section: string;
+
+  @Prop()
+  condition?: string;
+
+  @Prop()
+  fitNote?: string;
 
   @Prop({ required: true })
   price: number;

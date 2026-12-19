@@ -21,7 +21,6 @@ export default function CartPage() {
   const updateQuantity = useStore((s) => s.updateQuantity);
   const removeFromCart = useStore((s) => s.removeFromCart);
   const clearCart = useStore((s) => s.clearCart);
-  const addOrder = useStore((s) => s.addOrder);
 
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState('');
@@ -100,34 +99,38 @@ export default function CartPage() {
     setFormError('');
     setPlacing(true);
 
-    const { order } = await createOrderApi({
-      customerName: address.fullName,
-      customerEmail: address.email,
-      customerPhone: address.phone,
-      shippingAddress: address,
-      items: cart.map((i) => ({
-        productId: i.product.id,
-        brand: i.product.brand,
-        name: i.product.name,
-        image: i.product.images[0],
-        size: i.size,
-        quantity: i.quantity,
-        price: i.product.price,
-        mrp: i.product.mrp,
-      })),
-      subtotalMrp,
-      discountAmount,
-      couponDiscount,
-      couponCode: appliedCoupon || undefined,
-      deliveryFee,
-      totalAmount,
-      paymentMethod,
-    });
+    try {
+      const order = await createOrderApi({
+        customerName: address.fullName,
+        customerEmail: address.email,
+        customerPhone: address.phone,
+        shippingAddress: address,
+        items: cart.map((i) => ({
+          productId: i.product.id,
+          brand: i.product.brand,
+          name: i.product.name,
+          image: i.product.images[0],
+          size: i.size,
+          quantity: i.quantity,
+          price: i.product.price,
+          mrp: i.product.mrp,
+        })),
+        subtotalMrp,
+        discountAmount,
+        couponDiscount,
+        couponCode: appliedCoupon || undefined,
+        deliveryFee,
+        totalAmount,
+        paymentMethod,
+      });
 
-    addOrder(order);
-    clearCart();
-    setPlacing(false);
-    router.push(`/orders?placed=${encodeURIComponent(order.orderNumber)}`);
+      clearCart();
+      setPlacing(false);
+      router.push(`/orders?placed=${encodeURIComponent(order.orderNumber)}`);
+    } catch {
+      setPlacing(false);
+      setFormError("We're offline — we'll be back soon. Unable to place order right now.");
+    }
   };
 
   if (cart.length === 0) {

@@ -1,4 +1,14 @@
-export type Gender = 'Men' | 'Women' | 'Kids' | 'Unisex';
+export type Gender = 'Men' | 'Women' | 'Unisex';
+
+export type Category = 'Top' | 'Bottom' | 'Jackets';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  avatar: string;
+  role: 'customer' | 'admin';
+}
 
 export type OrderStatus =
   | 'Pending'
@@ -8,6 +18,8 @@ export type OrderStatus =
   | 'Delivered'
   | 'Cancelled';
 
+export type StoreSection = 'thrift' | 'shop';
+
 export interface Product {
   _id?: string;
   id: string;
@@ -15,6 +27,9 @@ export interface Product {
   name: string;
   category: string;
   gender: Gender;
+  section: StoreSection;
+  condition?: string;
+  fitNote?: string;
   price: number;
   mrp: number;
   discountPercent: number;

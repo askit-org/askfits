@@ -8,12 +8,20 @@ export class ProductsController {
   @Get()
   findAll(
     @Query('q') q?: string,
+    @Query('section') section?: string,
     @Query('gender') gender?: string,
     @Query('category') category?: string,
     @Query('maxPrice') maxPrice?: string,
     @Query('sort') sort?: string,
   ) {
-    return this.productsService.findAll({ q, gender, category, maxPrice, sort });
+    return this.productsService.findAll({
+      q,
+      section,
+      gender,
+      category,
+      maxPrice,
+      sort,
+    });
   }
 
   @Get(':id')

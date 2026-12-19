@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useStore } from '@/store/useStore';
 import {
   CheckCircle2,
   Clock,
@@ -15,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { fetchOrdersApi, updateOrderStatusApi } from '@/lib/api';
-import { useStore } from '@/store/useStore';
+import { OfflineState } from '@/components/OfflineState';
 import { Order, OrderStatus } from '@/lib/types';
 
 const ALL_STATUSES: OrderStatus[] = [
@@ -38,27 +40,32 @@ const STATUS_BADGE: Record<OrderStatus, string> = {
 
 export default function AdminBackOfficePage() {
   const queryClient = useQueryClient();
+  const user = useStore((s) => s.user);
   const [mounted, setMounted] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const localOrders = useStore((s) => s.orders);
-  const updateLocalOrderStatus = useStore((s) => s.updateLocalOrderStatus);
-
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const { data, isFetching, refetch } = useQuery({
+  const {
+    data: allOrders = [],
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-orders'],
     queryFn: () => fetchOrdersApi(),
+    enabled: mounted && user?.role === 'admin',
+    retry: 1,
   });
 
   const orders: Order[] = useMemo(() => {
-    const source = data?.fromApi ? data.orders : localOrders;
-    return source.filter((o) => {
+    return allOrders.filter((o) => {
       const matchesStatus =
         statusFilter === 'All' || o.status === statusFilter;
       const q = searchQuery.trim().toLowerCase();
@@ -70,9 +77,8 @@ export default function AdminBackOfficePage() {
         o.shippingAddress.city.toLowerCase().includes(q);
       return matchesStatus && matchesSearch;
     });
-  }, [data, localOrders, statusFilter, searchQuery]);
+  }, [allOrders, statusFilter, searchQuery]);
 
-  const allOrders = data?.fromApi ? data.orders : localOrders;
   const totalRevenue = allOrders
     .filter((o) => o.status !== 'Cancelled')
     .reduce((sum, o) => sum + o.totalAmount, 0);
@@ -84,24 +90,61 @@ export default function AdminBackOfficePage() {
   ).length;
 
   const handleStatusChange = async (order: Order, nextStatus: OrderStatus) => {
-    const id = order._id || order.orderNumber;
+    if (!order._id) return;
+    const id = order._id;
     setUpdatingId(id);
-    updateLocalOrderStatus(id, nextStatus);
-    if (order._id) {
+    try {
       await updateOrderStatusApi(order._id, nextStatus);
+      await queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      await queryClient.invalidateQueries({ queryKey: ['customer-orders'] });
+      if (selectedOrder && (selectedOrder._id || selectedOrder.orderNumber) === id) {
+        setSelectedOrder({ ...selectedOrder, status: nextStatus });
+      }
+    } finally {
+      setUpdatingId(null);
     }
-    await queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-    await queryClient.invalidateQueries({ queryKey: ['customer-orders'] });
-    if (selectedOrder && (selectedOrder._id || selectedOrder.orderNumber) === id) {
-      setSelectedOrder({ ...selectedOrder, status: nextStatus });
-    }
-    setUpdatingId(null);
   };
 
   if (!mounted) {
     return (
       <div className="mx-auto max-w-[1440px] px-8 py-16 text-sm text-[#7E818C]">
         Loading Back Office...
+      </div>
+    );
+  }
+
+  if (user?.role !== 'admin') {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-24 text-center">
+        <ShieldCheck className="mx-auto h-12 w-12 text-[#111114]" />
+        <h1 className="mt-4 text-2xl font-extrabold text-[#111114]">
+          Admin Access Required
+        </h1>
+        <p className="mt-2 text-sm text-[#696B79]">
+          This dashboard is restricted to the AskFits administrator. Please sign in with the admin Google account.
+        </p>
+        <Link
+          href="/"
+          className="mt-6 inline-block rounded-full bg-[#111114] px-6 py-2.5 text-xs font-extrabold tracking-wider text-white uppercase"
+        >
+          Back to Store
+        </Link>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-[1440px] px-8 py-16 text-sm text-[#7E818C]">
+        Loading Back Office...
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-[1440px] px-4 py-12">
+        <OfflineState onRetry={() => refetch()} />
       </div>
     );
   }
@@ -123,15 +166,9 @@ export default function AdminBackOfficePage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-              data?.fromApi
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                : 'bg-amber-50 text-amber-700 border border-amber-200'
-            }`}
-          >
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
             <Database className="h-3.5 w-3.5" />
-            {data?.fromApi ? 'NestJS + MongoDB Live' : 'Local Preview Mode'}
+            NestJS + MongoDB Live
           </span>
 
           <button

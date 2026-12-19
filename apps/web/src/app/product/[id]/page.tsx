@@ -14,6 +14,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { fetchProductById } from '@/lib/api';
+import { OfflineState } from '@/components/OfflineState';
 import { useStore } from '@/store/useStore';
 
 export default function ProductDetailPage({
@@ -32,15 +33,29 @@ export default function ProductDetailPage({
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
 
-  const { data: product, isLoading } = useQuery({
+  const {
+    data: product,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['product', id],
     queryFn: () => fetchProductById(id),
+    retry: 1,
   });
 
   if (isLoading) {
     return (
       <div className="mx-auto max-w-[1280px] px-4 py-16 text-sm text-[#7E818C]">
         Loading product details...
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-[1280px] px-4 py-12">
+        <OfflineState onRetry={() => refetch()} />
       </div>
     );
   }
@@ -123,10 +138,31 @@ export default function ProductDetailPage({
 
         {/* Right: Info */}
         <div className="lg:col-span-5">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span
+              className={`rounded-sm px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider uppercase ${
+                product.section === 'thrift'
+                  ? 'bg-[#0DB7AF]/15 text-[#0A8A84]'
+                  : 'bg-[#282C3F] text-white'
+              }`}
+            >
+              {product.section === 'thrift' ? 'Curated Thrift' : 'Big & Tall Designer'}
+            </span>
+            {product.condition && (
+              <span className="rounded-sm bg-[#F5F5F6] px-2.5 py-0.5 text-[11px] font-bold text-[#535766]">
+                {product.condition}
+              </span>
+            )}
+          </div>
           <h1 className="text-2xl font-extrabold text-[#282C3F]">
             {product.brand}
           </h1>
           <p className="mt-1 text-lg text-[#535766]">{product.name}</p>
+          {product.fitNote && (
+            <p className="mt-2 rounded bg-[#FFF5F7] px-3 py-1.5 text-xs font-semibold text-[#D6335C]">
+              Fit Note: {product.fitNote}
+            </p>
+          )}
 
           {/* Rating */}
           <div className="mt-3 inline-flex items-center gap-2 rounded border border-[#EAEAEC] px-2.5 py-1 text-xs">

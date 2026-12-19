@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Package, Truck } from 'lucide-react';
 import { fetchOrdersApi } from '@/lib/api';
-import { useStore } from '@/store/useStore';
+import { OfflineState } from '@/components/OfflineState';
 import { Order, OrderStatus } from '@/lib/types';
 
 const STATUS_STEPS: OrderStatus[] = [
@@ -30,24 +30,34 @@ function OrdersContent() {
   const searchParams = useSearchParams();
   const placedOrderNumber = searchParams.get('placed');
   const [mounted, setMounted] = useState(false);
-  const localOrders = useStore((s) => s.orders);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const { data } = useQuery({
+  const {
+    data: orders = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['customer-orders'],
     queryFn: () => fetchOrdersApi(),
+    retry: 1,
   });
 
-  const orders: Order[] =
-    data?.fromApi && data.orders.length > 0 ? data.orders : localOrders;
-
-  if (!mounted) {
+  if (!mounted || isLoading) {
     return (
       <div className="mx-auto max-w-[1040px] px-4 py-16 text-sm text-[#7E818C]">
         Loading orders...
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-[1040px] px-4 py-12">
+        <OfflineState onRetry={() => refetch()} />
       </div>
     );
   }

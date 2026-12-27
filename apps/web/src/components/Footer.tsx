@@ -45,8 +45,8 @@ export function Footer() {
             <ul className="space-y-2 text-xs">
               <li><Link href="/orders" className="hover:text-[#111114]">Track Orders</Link></li>
               <li><Link href="/cart" className="hover:text-[#111114]">Shopping Bag</Link></li>
-              <li><span className="cursor-default">Cash on Delivery (COD)</span></li>
-              <li><span className="cursor-default">Coupons: ASKFITS10 / FIRST20</span></li>
+              <li><Link href="/privacy" className="hover:text-[#111114]">Privacy Policy</Link></li>
+              <li><Link href="/terms" className="hover:text-[#111114]">Terms of Service</Link></li>
             </ul>
           </div>
 

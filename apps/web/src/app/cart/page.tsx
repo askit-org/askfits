@@ -12,12 +12,41 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
-import { createOrderApi } from '@/lib/api';
+import {
+  createOrderApi,
+  createRazorpayOrderApi,
+  verifyRazorpayPaymentApi,
+} from '@/lib/api';
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, cb: (response: { error?: { description?: string } }) => void) => void;
+    };
+  }
+}
+
+function loadRazorpay(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 export default function CartPage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const cart = useStore((s) => s.cart);
+  const user = useStore((s) => s.user);
+  const authToken = useStore((s) => s.authToken);
   const updateQuantity = useStore((s) => s.updateQuantity);
   const removeFromCart = useStore((s) => s.removeFromCart);
   const clearCart = useStore((s) => s.clearCart);
@@ -26,7 +55,7 @@ export default function CartPage() {
   const [appliedCoupon, setAppliedCoupon] = useState('');
   const [couponMsg, setCouponMsg] = useState('');
   const [placing, setPlacing] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CARD' | 'COD'>('UPI');
+  const [paymentMethod, setPaymentMethod] = useState<'RAZORPAY' | 'COD'>('RAZORPAY');
   const [address, setAddress] = useState({
     fullName: '',
     phone: '',
@@ -41,6 +70,16 @@ export default function CartPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (user) {
+      setAddress((prev) => ({
+        ...prev,
+        fullName: prev.fullName || user.name,
+        email: prev.email || user.email,
+      }));
+    }
+  }, [user]);
 
   if (!mounted) {
     return (
@@ -99,37 +138,110 @@ export default function CartPage() {
     setFormError('');
     setPlacing(true);
 
-    try {
-      const order = await createOrderApi({
-        customerName: address.fullName,
-        customerEmail: address.email,
-        customerPhone: address.phone,
-        shippingAddress: address,
-        items: cart.map((i) => ({
-          productId: i.product.id,
-          brand: i.product.brand,
-          name: i.product.name,
-          image: i.product.images[0],
-          size: i.size,
-          quantity: i.quantity,
-          price: i.product.price,
-          mrp: i.product.mrp,
-        })),
-        subtotalMrp,
-        discountAmount,
-        couponDiscount,
-        couponCode: appliedCoupon || undefined,
-        deliveryFee,
-        totalAmount,
-        paymentMethod,
-      });
+    const orderPayload = {
+      customerName: address.fullName,
+      customerEmail: address.email,
+      customerPhone: address.phone,
+      shippingAddress: address,
+      items: cart.map((i) => ({
+        productId: i.product.id,
+        brand: i.product.brand,
+        name: i.product.name,
+        image: i.product.images[0],
+        size: i.size,
+        quantity: i.quantity,
+        price: i.product.price,
+        mrp: i.product.mrp,
+      })),
+      subtotalMrp,
+      discountAmount,
+      couponDiscount,
+      couponCode: appliedCoupon || undefined,
+      deliveryFee,
+      totalAmount,
+      paymentMethod,
+    };
 
-      clearCart();
+    try {
+      if (paymentMethod === 'COD') {
+        const order = await createOrderApi(orderPayload, authToken);
+        clearCart();
+        setPlacing(false);
+        router.push(`/orders?placed=${encodeURIComponent(order.orderNumber)}`);
+        return;
+      }
+
+      // Razorpay Flow (matching HCMS PaymentModal pattern)
+      const loaded = await loadRazorpay();
+      if (!loaded || !window.Razorpay) {
+        setPlacing(false);
+        setFormError('Razorpay SDK failed to load. Please check your internet connection.');
+        return;
+      }
+
+      const rzpOrder = await createRazorpayOrderApi(orderPayload, authToken);
+
+      const options = {
+        key: rzpOrder.keyId,
+        amount: rzpOrder.amount,
+        currency: rzpOrder.currency,
+        name: 'AskFits',
+        description: 'AskFits Big & Tall Order Payment',
+        order_id: rzpOrder.razorpayOrderId,
+        prefill: {
+          name: address.fullName,
+          email: address.email,
+          contact: address.phone,
+        },
+        theme: { color: '#111114' },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            const verifiedOrder = await verifyRazorpayPaymentApi(
+              {
+                orderPayload,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              },
+              authToken
+            );
+            clearCart();
+            setPlacing(false);
+            router.push(
+              `/orders?placed=${encodeURIComponent(verifiedOrder.orderNumber)}`
+            );
+          } catch (err) {
+            setPlacing(false);
+            setFormError(
+              (err as Error).message || 'Payment verification failed.'
+            );
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setPlacing(false);
+          },
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', (response) => {
+        setPlacing(false);
+        setFormError(
+          `Payment failed: ${response?.error?.description || 'Transaction failed'}`
+        );
+      });
+      rzp.open();
+    } catch (err) {
       setPlacing(false);
-      router.push(`/orders?placed=${encodeURIComponent(order.orderNumber)}`);
-    } catch {
-      setPlacing(false);
-      setFormError("We're offline — we'll be back soon. Unable to place order right now.");
+      setFormError(
+        (err as Error).message ||
+          "We're offline — we'll be back soon. Unable to place order right now."
+      );
     }
   };
 
@@ -351,20 +463,28 @@ export default function CartPage() {
                 Payment Method
               </p>
               <div className="flex flex-wrap gap-3">
-                {(['UPI', 'CARD', 'COD'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setPaymentMethod(m)}
-                    className={`rounded border px-4 py-2 text-xs font-bold transition ${
-                      paymentMethod === m
-                        ? 'border-[#FF3F6C] bg-[#FFF0F3] text-[#FF3F6C]'
-                        : 'border-[#D4D5D9] text-[#535766]'
-                    }`}
-                  >
-                    {m === 'COD' ? 'Cash on Delivery' : m}
-                  </button>
-                ))}
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('RAZORPAY')}
+                  className={`rounded border px-4 py-2 text-xs font-bold transition ${
+                    paymentMethod === 'RAZORPAY'
+                      ? 'border-[#111114] bg-[#111114] text-white'
+                      : 'border-[#D4D5D9] text-[#535766]'
+                  }`}
+                >
+                  Pay Online (UPI / Card / Razorpay)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('COD')}
+                  className={`rounded border px-4 py-2 text-xs font-bold transition ${
+                    paymentMethod === 'COD'
+                      ? 'border-[#111114] bg-[#111114] text-white'
+                      : 'border-[#D4D5D9] text-[#535766]'
+                  }`}
+                >
+                  Cash on Delivery (COD)
+                </button>
               </div>
             </div>
           </form>

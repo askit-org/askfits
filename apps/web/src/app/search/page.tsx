@@ -14,8 +14,8 @@ const SECTIONS = [
   { value: 'thrift', label: 'Thrift' },
   { value: 'shop', label: 'Design Fashion' },
 ];
-const GENDERS = ['All', 'Men', 'Women', 'Unisex'];
-const CATEGORIES = ['All', 'Top', 'Bottom', 'Jackets'];
+const GENDERS = ['All', 'Men', 'Women'];
+const CATEGORIES = ['All', 'Jeans', 'Shirts', 'T-Shirts', 'Jackets'];
 
 function SearchContent() {
   const searchParams = useSearchParams();

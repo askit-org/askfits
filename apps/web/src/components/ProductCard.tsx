@@ -45,11 +45,19 @@ export function ProductCard({ product }: { product: Product }) {
           {product.section === 'thrift' ? 'THRIFT' : 'DESIGN'}
         </span>
 
-        {product.tag && (
+        {(!product.inStock || (product.stock !== undefined && product.stock <= 0)) ? (
+          <span className="absolute right-3 top-3 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-white shadow-xs">
+            SOLD OUT
+          </span>
+        ) : product.stock !== undefined && product.stock <= 3 ? (
+          <span className="absolute right-3 top-3 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-white shadow-xs">
+            ONLY {product.stock} LEFT
+          </span>
+        ) : product.tag ? (
           <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#111114] shadow-xs">
             {product.tag}
           </span>
-        )}
+        ) : null}
 
         {/* Rating Badge (Myntra style) */}
         <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1 rounded-sm bg-white/90 px-1.5 py-0.5 text-[11px] font-bold text-[#282C3F] shadow-sm backdrop-blur-sm">
@@ -85,11 +93,16 @@ export function ProductCard({ product }: { product: Product }) {
           </button>
           <button
             type="button"
+            disabled={!product.inStock}
             onClick={handleQuickAdd}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded bg-[#FF3F6C] py-1.5 text-xs font-bold tracking-wide text-white transition hover:bg-[#e7335e]"
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded py-1.5 text-xs font-bold tracking-wide text-white transition ${
+              product.inStock
+                ? 'bg-[#FF3F6C] hover:bg-[#e7335e]'
+                : 'cursor-not-allowed bg-[#94969F]'
+            }`}
           >
             <ShoppingBag className="h-3.5 w-3.5" />
-            {added ? 'ADDED TO BAG!' : 'ADD TO BAG'}
+            {!product.inStock ? 'SOLD OUT' : added ? 'ADDED TO BAG!' : 'ADD TO BAG'}
           </button>
         </div>
       </div>

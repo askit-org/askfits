@@ -14,10 +14,10 @@ export class Product {
   @Prop({ required: true })
   name: string;
 
-  @Prop({ required: true, enum: ['Top', 'Bottom', 'Jackets'] })
+  @Prop({ required: true, enum: ['Jeans', 'Shirts', 'T-Shirts', 'Jackets'] })
   category: string;
 
-  @Prop({ required: true, enum: ['Men', 'Women', 'Unisex'] })
+  @Prop({ required: true, enum: ['Men', 'Women'] })
   gender: string;
 
   @Prop({ required: true, enum: ['thrift', 'shop'], default: 'shop' })
@@ -28,6 +28,9 @@ export class Product {
 
   @Prop()
   fitNote?: string;
+
+  @Prop()
+  sizeChart?: string;
 
   @Prop({ required: true })
   price: number;
@@ -58,6 +61,9 @@ export class Product {
 
   @Prop()
   tag?: string;
+
+  @Prop({ default: 1 })
+  stock: number;
 
   @Prop({ default: true })
   inStock: boolean;

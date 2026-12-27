@@ -5,9 +5,10 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Package, Truck } from 'lucide-react';
-import { fetchOrdersApi } from '@/lib/api';
+import { fetchMyOrdersApi } from '@/lib/api';
 import { OfflineState } from '@/components/OfflineState';
 import { Order, OrderStatus } from '@/lib/types';
+import { useStore } from '@/store/useStore';
 
 const STATUS_STEPS: OrderStatus[] = [
   'Pending',
@@ -30,6 +31,8 @@ function OrdersContent() {
   const searchParams = useSearchParams();
   const placedOrderNumber = searchParams.get('placed');
   const [mounted, setMounted] = useState(false);
+  const user = useStore((s) => s.user);
+  const authToken = useStore((s) => s.authToken);
 
   useEffect(() => {
     setMounted(true);
@@ -41,15 +44,30 @@ function OrdersContent() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['customer-orders'],
-    queryFn: () => fetchOrdersApi(),
+    queryKey: ['customer-orders', authToken],
+    queryFn: () => fetchMyOrdersApi(authToken),
+    enabled: mounted && Boolean(authToken),
     retry: 1,
   });
 
-  if (!mounted || isLoading) {
+  if (!mounted || (Boolean(authToken) && isLoading)) {
     return (
       <div className="mx-auto max-w-[1040px] px-4 py-16 text-sm text-[#7E818C]">
         Loading orders...
+      </div>
+    );
+  }
+
+  if (!authToken || !user) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-24 text-center">
+        <Package className="mx-auto h-12 w-12 text-[#111114]" />
+        <h1 className="mt-4 text-xl font-extrabold text-[#111114]">
+          Sign in to view your orders
+        </h1>
+        <p className="mt-2 text-xs text-[#696B79]">
+          Open your Profile in the top-right corner and sign in with Google to track your AskFits orders.
+        </p>
       </div>
     );
   }
@@ -138,7 +156,7 @@ function OrdersContent() {
                         month: 'short',
                         year: 'numeric',
                       })}{' '}
-                      • Payment: {order.paymentMethod}
+                      • Payment: {order.paymentMethod} ({order.paymentStatus || 'Pending'})
                     </p>
                   </div>
 

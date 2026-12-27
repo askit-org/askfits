@@ -28,6 +28,15 @@ export class OrderItem {
   @Prop({ required: true })
   size: string;
 
+  @Prop({ default: 'shop' })
+  section: string;
+
+  @Prop({ default: '' })
+  gender: string;
+
+  @Prop({ default: '' })
+  category: string;
+
   @Prop({ required: true })
   quantity: number;
 
@@ -100,8 +109,17 @@ export class Order {
   @Prop({ required: true })
   totalAmount: number;
 
-  @Prop({ enum: ['COD', 'UPI', 'CARD'], default: 'UPI' })
+  @Prop({ enum: ['COD', 'RAZORPAY', 'UPI', 'CARD'], default: 'COD' })
   paymentMethod: string;
+
+  @Prop({ enum: ['Pending', 'Paid', 'Failed'], default: 'Pending' })
+  paymentStatus: string;
+
+  @Prop()
+  razorpayOrderId?: string;
+
+  @Prop()
+  razorpayPaymentId?: string;
 
   @Prop({
     enum: ['Pending', 'Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'],

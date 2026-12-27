@@ -1,6 +1,6 @@
-export type Gender = 'Men' | 'Women' | 'Unisex';
+export type Gender = 'Men' | 'Women';
 
-export type Category = 'Top' | 'Bottom' | 'Jackets';
+export type Category = 'Jeans' | 'Shirts' | 'T-Shirts' | 'Jackets';
 
 export interface AuthUser {
   id: string;
@@ -30,6 +30,7 @@ export interface Product {
   section: StoreSection;
   condition?: string;
   fitNote?: string;
+  sizeChart?: string;
   price: number;
   mrp: number;
   discountPercent: number;
@@ -40,12 +41,17 @@ export interface Product {
   images: string[];
   description: string;
   tag?: string;
+  stock?: number;
   inStock: boolean;
+  createdAt?: string;
 }
 
 export interface CartItem {
   product: Product;
   size: string;
+  section?: string;
+  gender?: string;
+  category?: string;
   quantity: number;
 }
 
@@ -55,6 +61,9 @@ export interface OrderItem {
   name: string;
   image: string;
   size: string;
+  section?: string;
+  gender?: string;
+  category?: string;
   quantity: number;
   price: number;
   mrp: number;
@@ -84,7 +93,10 @@ export interface Order {
   couponCode?: string;
   deliveryFee: number;
   totalAmount: number;
-  paymentMethod: 'COD' | 'UPI' | 'CARD';
+  paymentMethod: 'COD' | 'RAZORPAY' | 'UPI' | 'CARD';
+  paymentStatus?: 'Pending' | 'Paid' | 'Failed';
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
   status: OrderStatus;
   createdAt: string;
   updatedAt: string;

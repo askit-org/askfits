@@ -8,6 +8,7 @@ import {
   Check,
   Heart,
   RefreshCw,
+  Ruler,
   ShieldCheck,
   ShoppingBag,
   Star,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { fetchProductById } from '@/lib/api';
 import { OfflineState } from '@/components/OfflineState';
+import { SizeGuideModal } from '@/components/SizeGuideModal';
 import { useStore } from '@/store/useStore';
 
 export default function ProductDetailPage({
@@ -28,6 +30,7 @@ export default function ProductDetailPage({
   const [activeImage, setActiveImage] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [addedToBag, setAddedToBag] = useState(false);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
 
   const addToCart = useStore((s) => s.addToCart);
   const wishlist = useStore((s) => s.wishlist);
@@ -200,9 +203,19 @@ export default function ProductDetailPage({
           {/* Size Selector */}
           <div className="mt-6">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold tracking-wider text-[#282C3F] uppercase">
-                Select Size
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-extrabold tracking-wider text-[#282C3F] uppercase">
+                  Select Size
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSizeGuideOpen(true)}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#9A7B4F] hover:underline"
+                >
+                  <Ruler className="h-3.5 w-3.5" />
+                  Size Guide
+                </button>
+              </div>
               {errorMsg && (
                 <span className="text-xs font-bold text-[#FF3F6C]">
                   {errorMsg}
@@ -232,7 +245,15 @@ export default function ProductDetailPage({
 
           {/* CTA Buttons */}
           <div className="mt-7 flex flex-col sm:flex-row gap-3">
-            {addedToBag ? (
+            {!product.inStock ? (
+              <button
+                type="button"
+                disabled
+                className="flex flex-1 cursor-not-allowed items-center justify-center gap-2 rounded bg-[#94969F] py-3.5 text-sm font-extrabold tracking-wider text-white uppercase"
+              >
+                SOLD OUT
+              </button>
+            ) : addedToBag ? (
               <button
                 type="button"
                 onClick={() => router.push('/cart')}
@@ -291,19 +312,28 @@ export default function ProductDetailPage({
           <div className="mt-6 space-y-2.5 border-t border-[#EAEAEC] pt-5 text-xs text-[#535766]">
             <p className="flex items-center gap-2.5">
               <Truck className="h-4 w-4 text-[#282C3F]" />
-              Free express delivery on orders above ₹999
+              Free express delivery on orders above ₹999 • Cash on Delivery available
             </p>
             <p className="flex items-center gap-2.5">
               <RefreshCw className="h-4 w-4 text-[#282C3F]" />
-              Easy 14 days returns and exchanges
+              {product.section === 'thrift'
+                ? '1-of-1 Curated Thrift: Steam-sanitized & authenticated (final sale)'
+                : 'Easy 7-day size exchange on Design Fashion items'}
             </p>
             <p className="flex items-center gap-2.5">
               <ShieldCheck className="h-4 w-4 text-[#282C3F]" />
-              100% Original AskFits Studio product
+              100% Authentic AskFits Big &amp; Tall Guarantee
             </p>
           </div>
         </div>
       </div>
+
+      <SizeGuideModal
+        open={sizeGuideOpen}
+        onClose={() => setSizeGuideOpen(false)}
+        category={product.category}
+        sizeChart={product.sizeChart}
+      />
     </div>
   );
 }

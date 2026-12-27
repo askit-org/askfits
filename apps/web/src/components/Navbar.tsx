@@ -30,6 +30,7 @@ export function Navbar() {
     setMounted(true);
   }, []);
 
+  const isAdminRoute = pathname?.startsWith('/admin');
   const isThrift = activeSection === 'thrift';
 
   const totalBagCount = mounted
@@ -40,9 +41,13 @@ export function Navbar() {
     queryKey: ['nav-suggestions', activeSection, query.trim()],
     queryFn: () =>
       fetchProducts({ section: activeSection, q: query.trim() }),
-    enabled: query.trim().length > 1,
+    enabled: !isAdminRoute && query.trim().length > 1,
     retry: false,
   });
+
+  if (isAdminRoute) {
+    return null;
+  }
 
   const suggestions =
     query.trim().length > 1 ? fetchedSuggestions.slice(0, 5) : [];
